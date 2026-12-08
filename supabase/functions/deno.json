@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "javascript-lp-solver": "npm:javascript-lp-solver@1.2.0"
+  }
+}
