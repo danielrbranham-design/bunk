@@ -1,5 +1,5 @@
 // Step 2 — envy-free, maximin (per person) prices via a linear program.
-import solver from 'javascript-lp-solver'
+import solver, { type SolveResult } from 'javascript-lp-solver'
 
 const WHOLE_CENT_TIMEOUT_MS = 1500
 
@@ -70,7 +70,7 @@ export function lpPrices(
     variables,
     unrestricted,
     ...(wholeCents ? { ints, options: { timeout: WHOLE_CENT_TIMEOUT_MS } } : {}),
-  })
+  }) as SolveResult
   if (!res.feasible || res.bounded === false) return null
   // A search that ran out of time may not be the best answer: ignore it (keeps results repeatable).
   if (wholeCents && Date.now() - started >= WHOLE_CENT_TIMEOUT_MS * 0.9) return null
