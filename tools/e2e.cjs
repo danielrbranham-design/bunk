@@ -166,6 +166,52 @@ const check = (cond, msg) => {
   check(/Main suite.*\$1,200/.test(even[0]) && /Bunk room 1.*\$600/.test(even[1]) && /Bunk room 2.*\$600/.test(even[2]), 'Even split (T5): $1,200 / $600 / $600, same rooms')
   await shot('12-even-split')
 
+  // ---------- Airbnb link ----------
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  await page.getByRole('button', { name: 'Start a new trip' }).click()
+  const link = page.getByLabel('Airbnb link')
+
+  // Not an Airbnb link → plain message + bedroom count
+  await link.fill('https://www.vrbo.com/123')
+  await page.getByRole('button', { name: 'Fill in' }).click()
+  check(await page.getByText('doesn’t look like an Airbnb link').isVisible(), 'Non-Airbnb link gets a plain message')
+
+  // Real link, but no link reader here (GitHub Pages) → "How many bedrooms?" fallback
+  await link.fill('Check out this place! https://www.airbnb.com/rooms/12345?s=1')
+  await page.getByRole('button', { name: 'Fill in' }).click()
+  await page.getByText('Couldn’t read that listing from here').waitFor()
+  await page.getByRole('button', { name: 'One more bedroom' }).click()
+  await page.getByRole('button', { name: 'Add 4 bedrooms' }).click()
+  const names4 = await page.getByPlaceholder(/^Space \d name$/).evaluateAll((els) => els.map((e) => e.value))
+  check(JSON.stringify(names4) === JSON.stringify(['Bedroom 1', 'Bedroom 2', 'Bedroom 3', 'Bedroom 4']), 'Fallback adds Bedroom 1–4')
+  check((await page.getByRole('switch', { name: 'Fits a couple', checked: true }).count()) === 4, 'Added bedrooms fit a couple by default')
+  await shot('13-airbnb-fallback')
+
+  // Several photos at once → they land on the spaces in order
+  await page.getByTestId('bulk-photos').setInputFiles([
+    { name: 'b1.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'b2.png', mimeType: 'image/png', buffer: PNG },
+  ])
+  await page.getByText('Added 2 photos in order.').waitFor()
+  const photoButtons = await page.getByRole('button', { name: /^(Change photo|Add photo)$/ }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+  check(JSON.stringify(photoButtons) === JSON.stringify(['Change photo', 'Change photo', 'Add photo', 'Add photo']), 'Bulk photos go to Bedroom 1 and 2 in order')
+  await shot('14-bulk-photos')
+
+  // With the link reader available (as on Cloudflare): name, cover photo and bedrooms fill in
+  await page.route('**/api/preview*', (r) =>
+    r.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ url: 'https://www.airbnb.com/rooms/12345', name: 'Lakeside Cabin with Dock', place: 'Lake Placid', bedrooms: 3, beds: 5, baths: 2, coverPhoto: 'https://a0.muscache.com/im/pictures/test.png' }),
+    }),
+  )
+  await page.route('https://a0.muscache.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }))
+  await page.getByRole('button', { name: 'Fill in' }).click()
+  await page.getByText('3 bedrooms · 5 beds · 2 baths').waitFor()
+  const names3 = await page.getByPlaceholder(/^Space \d name$/).evaluateAll((els) => els.map((e) => e.value))
+  check(JSON.stringify(names3) === JSON.stringify(['Bedroom 1', 'Bedroom 2', 'Bedroom 3']), 'Airbnb read replaces spaces with Bedroom 1–3 (after confirm)')
+  check((await page.getByLabel('Trip name').inputValue()) === 'Lakeside Cabin with Dock', 'Airbnb read fills in the trip name')
+  await shot('15-airbnb-found')
+
   await browser.close()
   if (problems.length) {
     console.log('\nPROBLEMS:\n' + problems.join('\n'))

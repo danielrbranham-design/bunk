@@ -2,8 +2,9 @@
 
 Fair room picks for group trips. Everyone privately says what each room is worth to them; Bunk assigns rooms and prices so nobody would want to swap — and shows each person the proof.
 
-**Status: Milestone 1 — pass-the-phone prototype.** Runs entirely in the browser; nothing leaves the phone.
-Live: https://danielrbranham-design.github.io/bunk/
+**Status: Milestone 1 — pass-the-phone prototype, plus "Start from your Airbnb link".**
+Live (GitHub Pages): https://danielrbranham-design.github.io/bunk/ — the Airbnb link reader needs Cloudflare Pages (below);
+on GitHub Pages the app falls back to "How many bedrooms?".
 
 `SPEC.md` is the source of truth for scope, the engine and the milestones.
 
@@ -35,6 +36,22 @@ node tools/e2e.cjs http://localhost:4173/bunk/ e2e-shots
 | `src/components/` | Setup editors, bid form, waiting list, reveal cards / proof / share card — reused in M2+ |
 | `src/screens/` | Home and the pass-the-phone flow (`/play/setup` → `/play/bid` → `/play/result`) |
 | `.github/workflows/pages.yml` | Test → Deno check → build → deploy to GitHub Pages on every push to `main` |
+
+## Airbnb link → bedrooms
+
+`functions/api/preview.ts` (a Cloudflare Pages Function, free plan) reads **only the link-preview info** Airbnb publishes
+for chat apps (Open Graph tags and the page title): listing name, place, bedroom/bed/bath counts and the cover photo.
+It only fetches Airbnb domains (and Airbnb share-link redirects), caches results for a day, and never stores anything.
+Airbnb has no public API and its terms prohibit scraping, so per-room photos are not read; the organizer picks them from
+the camera roll in one go ("Add room photos"). If the read fails, the app asks for the bedroom count instead.
+
+### Hosting on Cloudflare Pages (turns the link reader on)
+
+1. dash.cloudflare.com → sign in (free plan, no card).
+2. Workers & Pages → Create → Pages → Connect to Git → GitHub → allow access to the `bunk` repo.
+3. Build command `npm run build`, build output directory `dist`, production branch `main`. Save and Deploy.
+4. Every push to `main` then deploys automatically. Unknown paths fall back to the app (Pages' single-page-app mode,
+   because `dist` has no `404.html`), so no `_redirects` file is needed — and none is used, so it can't shadow `/api`.
 
 ## How the engine works
 

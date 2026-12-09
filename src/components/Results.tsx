@@ -169,6 +169,7 @@ export function ShareCard({ trip, result }: Ctx) {
   const people = peopleCount(trip)
   return (
     <div className="overflow-hidden rounded-3xl bg-pine-600 text-white shadow-lg">
+      {trip.coverPhoto && <img src={trip.coverPhoto} alt="" referrerPolicy="no-referrer" className="h-40 w-full object-cover" />}
       <div className="px-5 pt-5 pb-4">
         <div className="text-[13px] font-bold tracking-widest text-pine-100 uppercase">Bunk</div>
         <div className="mt-1 text-[26px] leading-tight font-extrabold tracking-tight break-words">{trip.name}</div>

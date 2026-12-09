@@ -26,6 +26,10 @@ export interface Trip {
   mode: Mode
   spaces: TripSpace[]
   parties: TripParty[]
+  /** Listing cover photo URL (from the Airbnb link preview), shown on the share card. */
+  coverPhoto?: string
+  /** The Airbnb link the trip was filled in from. */
+  listingUrl?: string
 }
 
 export interface PartyBid {
@@ -44,6 +48,12 @@ export function newId(): string {
 
 export function emptyTrip(): Trip {
   return { name: '', totalCents: null, mode: 'fair_price', spaces: [], parties: [] }
+}
+
+/** "Bedroom 1" … "Bedroom n" (fits a couple by default — most real bedrooms do). 0 = a studio. */
+export function makeBedrooms(n: number): TripSpace[] {
+  if (n <= 0) return [{ id: newId(), name: 'Studio', note: '', capacity: 2 }]
+  return Array.from({ length: Math.min(n, MAX_SPACES) }, (_, i) => ({ id: newId(), name: `Bedroom ${i + 1}`, note: '', capacity: 2 as const }))
 }
 
 export function partyLabel(p: TripParty): string {

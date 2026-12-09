@@ -22,6 +22,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tests", "supabase/functions/_shared/engine"],
+  "include": ["src", "tests", "functions", "supabase/functions/_shared/engine"],
   "exclude": ["supabase/functions/_shared/engine/deno_check.ts"]
 }

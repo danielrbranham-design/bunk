@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router'
 import { FIXTURE_T1, FIXTURE_T2 } from '../../supabase/functions/_shared/engine/fixtures.ts'
+import { AirbnbImport } from '../components/AirbnbImport.tsx'
 import { PeopleEditor, SpacesEditor } from '../components/SetupEditors.tsx'
 import { BottomBar, Button, Card, MoneyField, Notice, Page, Segmented, TextField } from '../components/ui.tsx'
 import { getStorageWarning, loadFixture, setPlay, usePlay } from '../lib/playStore.ts'
@@ -77,6 +78,10 @@ export default function PlaySetup() {
           <Notice tone="warn">{warning}</Notice>
         </div>
       )}
+
+      <div className="mt-6">
+        <AirbnbImport trip={trip} onApply={set} />
+      </div>
 
       <section className="mt-6 flex flex-col gap-4">
         <TextField label="Trip name" value={trip.name} onChange={(v) => set({ name: v })} placeholder="Lake House, July" />

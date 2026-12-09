@@ -10,6 +10,7 @@ export function SpacesEditor({ spaces, onChange }: { spaces: TripSpace[]; onChan
   const full = spaces.length >= MAX_SPACES
   return (
     <div className="flex flex-col gap-3">
+      {spaces.length > 0 && <BulkPhotos key={spaces.map((s) => s.id).join()} spaces={spaces} onChange={onChange} />}
       {spaces.map((s, i) => (
         <SpaceRow
           key={s.id}
@@ -31,6 +32,71 @@ export function SpacesEditor({ spaces, onChange }: { spaces: TripSpace[]; onChan
           + Air mattress
         </Button>
       </div>
+    </div>
+  )
+}
+
+/** Pick several photos at once; they go to the spaces without a photo, in order. */
+function BulkPhotos({ spaces, onChange }: { spaces: TripSpace[]; onChange: (s: TripSpace[]) => void }) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const latest = useRef(spaces)
+  latest.current = spaces
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const empty = spaces.filter((s) => !s.photo)
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Button
+        variant="secondary"
+        block
+        disabled={busy || empty.length === 0}
+        onClick={() => fileRef.current?.click()}
+      >
+        {busy ? msg : empty.length === 0 ? 'Every space has a photo' : `Add room photos (pick up to ${empty.length})`}
+      </Button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        data-testid="bulk-photos"
+        onChange={async (e) => {
+          const files = Array.from(e.target.files ?? [])
+          e.target.value = ''
+          if (files.length === 0) return
+          const targets = latest.current.filter((s) => !s.photo).map((s) => s.id)
+          const use = files.slice(0, targets.length)
+          setBusy(true)
+          const photos: Record<string, string> = {}
+          let failed = 0
+          for (let i = 0; i < use.length; i++) {
+            setMsg(`Adding photo ${i + 1} of ${use.length}…`)
+            try {
+              photos[targets[i]] = await compressPhoto(use[i])
+            } catch {
+              failed++
+            }
+          }
+          onChange(latest.current.map((s) => (photos[s.id] ? { ...s, photo: photos[s.id] } : s)))
+          const added = Object.keys(photos).length
+          const extra = files.length - use.length
+          setMsg(
+            [
+              `Added ${added} photo${added === 1 ? '' : 's'} in order.`,
+              extra > 0 && `${extra} extra skipped — every space already has one.`,
+              failed > 0 && `${failed} couldn’t be used.`,
+            ]
+              .filter(Boolean)
+              .join(' '),
+          )
+          setBusy(false)
+        }}
+      />
+      <p className="text-[14px] leading-snug text-ink-soft">
+        {!busy && msg ? msg + ' ' : ''}Tip: in the Airbnb app, save each bedroom’s photo from the photo tour, then pick them here in bedroom order.
+      </p>
     </div>
   )
 }
